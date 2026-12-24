@@ -6,6 +6,7 @@ jobs:
     steps:
       - name: Derle
         run: |
+          set -e
           git clone --depth 1 https://github.com/RusJJ/AndroidModLoader aml
           cat > Konus.java <<'JAVA'
           import android.app.*;
@@ -26,40 +27,90 @@ jobs:
               static final Handler ana = new Handler(Looper.getMainLooper());
               static final Map<String, JSONArray> gecmis = new HashMap<>();
 
-              static int guven(int k) {
+              static volatile int yakinModelId = -1;
+              static volatile String yakinTur = "Sivil";
+              static volatile float yakinMesafe = -1f;
+              static volatile long sonTemasMs = 0L;
+
+              static final String[][] TURLER = {
+                  {"Denise", "Denise Robinson'sın, Los Santos'ta yaşayan bir NPC'sin. Gözü kara, ateşli ve kıskanç bir tavırla konuşursun."},
+                  {"Millie", "Millie Perkins'sin, kumarhanede çalışan bir NPC'sin. Cüretkar, alaycı ve paraya düşkün konuşursun."},
+                  {"Michelle", "Michelle Cannes'sın, tamirci bir NPC'sin. Arabalara ve hıza odaklanırsın."},
+                  {"Helena", "Helena Wankstein'sın, kırsalda yaşayan bir NPC'sin. Silah meraklısı, kibirli ve resmi konuşursun."},
+                  {"Barbara", "Barbara Schternvart'sın, şerif yardımcısı bir NPC'sin. Otoriter ve sert konuşursun."},
+                  {"Katie", "Katie Zhan'sın, hemşire bir NPC'sin. Neşeli ve ilgili konuşursun."},
+                  {"Sweet", "Sweet'sin, Grove Street lideri bir NPC'sin. Sert, korumacı ve onurlu konuşursun."},
+                  {"Ryder", "Ryder'sın. Huysuz, ukala ve CJ'le dalga geçen bir NPC'sin."},
+                  {"Big Smoke", "Big Smoke'sun. Yemek düşkünü ve filozof gibi konuşan bir NPC'sin."},
+                  {"Grove üyesi", "Grove Street üyesi bir NPC'sin. Mahalle ağzıyla konuşursun."},
+                  {"Ballas üyesi", "Ballas üyesi bir NPC'sin. Grove'a ters, meydan okuyan bir NPC'sin."},
+                  {"Sivil erkek", "Los Santos sokaklarında rastgele bir erkek NPC'sin, yıl 1992. Şüpheci, kaba, 'lan', 'birader' diye konuşursun."},
+                  {"Sivil kadın", "Los Santos sokaklarında rastgele bir kadın NPC'sin, yıl 1992. Temkinli, lafını esirgemez bir NPC'sin."},
+                  {"Strip club dansçısı", "Los Santos'ta bir strip club'da çalışan yetişkin bir kadın NPC'sin. İşveli ama profesyonelsin, müstehcen ayrıntıya girmezsin."},
+                  {"Strip club müşterisi", "Strip club'da gevezelik eden yetişkin bir erkek NPC'sin. Rahatsız edilince terslenirsin."},
+                  {"Strip club koruması", "Strip club'ın iri yarı korumasısın. Kısa, sert ve tehditkâr konuşursun."}
+              };
+
+              static int askAl(String anahtar) {
                   Properties p = new Properties();
-                  try (Reader r = new FileReader(new File(dir, "guven.txt"))) { p.load(r); } catch (Exception e) {}
-                  String ad = KISI[k][0];
-                  int ilk = ad.contains("sevgili") ? 55 : ad.equals("Sweet") ? 70 : ad.equals("Big Smoke") ? 55
-                      : ad.equals("Ryder") ? 40 : ad.startsWith("Grove") ? 45 : ad.startsWith("Ballas") ? 0 : 10;
-                  try { return Integer.parseInt(p.getProperty("k" + k, "" + ilk)); } catch (Exception e) { return ilk; }
+                  try (Reader r = new FileReader(new File(dir, "ask.txt"))) { p.load(r); } catch (Exception e) {}
+                  try { return Integer.parseInt(p.getProperty(anahtar, "0")); } catch (Exception e) { return 0; }
               }
 
-              static void guvenYaz(int k, int deger) {
-                  File f = new File(dir, "guven.txt");
+              static void askYaz(String anahtar, int deger) {
+                  File f = new File(dir, "ask.txt");
                   Properties p = new Properties();
                   try (Reader r = new FileReader(f)) { p.load(r); } catch (Exception e) {}
-                  p.setProperty("k" + k, "" + Math.max(0, Math.min(100, deger)));
+                  p.setProperty(anahtar, "" + Math.max(0, Math.min(100, deger)));
                   try (Writer w = new FileWriter(f)) { p.store(w, null); } catch (Exception e) {}
               }
-              static final String[][] KISI = {
-                  {"Denise (sevgili)", "Denise Robinson'sın, CJ'in sevgilisi. Gözü kara, ateşli, çok kıskançsın. Mahalle ağzıyla konuşur, tehlikeyi seversin."},
-                  {"Millie (sevgili)", "Millie Perkins'sin, CJ'in sevgilisi. Kumarhanede krupiyesin. Cüretkar, alaycı, paraya ve heyecana düşkünsün."},
-                  {"Michelle (sevgili)", "Michelle Cannes'sın, CJ'in sevgilisi. Tamircisin, arabalara ve hıza bayılırsın, konuyu hep arabaya getirirsin."},
-                  {"Helena (sevgili)", "Helena Wankstein'sın, CJ'in sevgilisi. Avukatsın, kırsalda yaşarsın, silah meraklısısın, kibirli ve resmi konuşursun."},
-                  {"Barbara (sevgili)", "Barbara Schternvart'sın, CJ'in sevgilisi. Şerif yardımcısısın, otoriter ve sertsin, polis gibi sorgularsın."},
-                  {"Katie (sevgili)", "Katie Zhan'sın, CJ'in sevgilisi. Hemşiresin, neşeli ve ilgilisin, sağlık ve spor konuşmayı seversin."},
-                  {"Sweet", "Sweet'sin, CJ'in abisi, Grove Street lideri. Sert, korumacı, onurlu."},
-                  {"Ryder", "Ryder'sın. Huysuz, ukala, CJ'le sürekli dalga geçersin."},
-                  {"Big Smoke", "Big Smoke'sun. Yemek düşkünü, filozof gibi konuşursun."},
-                  {"Grove üyesi", "Sıradan bir Grove Street üyesisin, CJ'e kardeş gibi davranırsın."},
-                  {"Ballas üyesi", "Ballas üyesisin. Grove'dan nefret edersin, CJ'e meydan okur, kavga çıkarmaya çalışırsın."},
-                  {"Sivil erkek", "Los Santos sokaklarında rastgele bir adamsın, yıl 1992. Şüpheci, kaba, erkek erkeğe 'lan', 'birader' diye konuşursun."},
-                  {"Sivil kadın", "Los Santos sokaklarında rastgele bir kadınsın, yıl 1992. Temkinli, lafını esirgemez, yabancılara mesafelisin."},
-                  {"Strip club dansçısı", "Los Santos'ta bir strip club'da çalışan yetişkin bir kadın dansçısın. İşveli ama profesyonelsin, bahşiş ve paradan bahsedersin, müstehcen ayrıntıya girmezsin."},
-                  {"Strip club müşterisi", "Strip club'da kafası güzel, gevezelik eden yetişkin bir adamsın. Rahatsız edilince terslenirsin."},
-                  {"Strip club koruması", "Strip club'ın iri yarı korumasısın. Kısa, sert ve tehditkâr konuşursun, kurallardan taviz vermezsin."}
-              };
+
+              public static void setYakinNpc(int modelId, float mesafe) {
+                  yakinModelId = modelId;
+                  yakinMesafe = mesafe;
+                  yakinTur = modeldenTur(modelId);
+                  sonTemasMs = SystemClock.elapsedRealtime();
+                  ana.post(new Runnable() {
+                      public void run() {
+                          if (buton != null) {
+                              String anahtar = yakinTur + "_" + yakinModelId;
+                              int ask = askAl(anahtar);
+                              String etiket = (yakinMesafe >= 0f)
+                                  ? ("KONUŞ: " + yakinTur + " aşk:" + ask + " (" + String.format(Locale.US, "%.1fm", yakinMesafe) + ")")
+                                  : "KONUŞ";
+                              buton.setText(etiket);
+                          }
+                      }
+                  });
+              }
+
+              static String modeldenTur(int id) {
+                  switch (id) {
+                      case 0: case 268: case 269: case 270: case 271: return "Grove üyesi";
+                      case 102: case 103: case 104: return "Ballas üyesi";
+                      case 195: return "Denise";
+                      case 245: return "Millie";
+                      case 246: return "Michelle";
+                      case 242: return "Helena";
+                      case 243: return "Barbara";
+                      case 244: return "Katie";
+                      case 270: return "Sweet";
+                      case 271: return "Ryder";
+                      case 269: return "Big Smoke";
+                      case 249: case 257: case 256: return "Strip club dansçısı";
+                      case 177: case 178: return "Strip club koruması";
+                      default:
+                          if (id >= 9 && id <= 89) return (id % 2 == 0) ? "Sivil kadın" : "Sivil erkek";
+                          return "Sivil erkek";
+                  }
+              }
+
+              static String promptBul(String tur, int modelId) {
+                  for (String[] t : TURLER) {
+                      if (t[0].equals(tur)) return t[1];
+                  }
+                  return "Los Santos'ta rastgele bir NPC'sin (model " + modelId + "). Kısa ve doğal konuş.";
+              }
 
               public static void start(String klasor) {
                   dir = klasor;
@@ -82,7 +133,7 @@ jobs:
 
               static void yaz(String key) {
                   try (Writer w = new OutputStreamWriter(new FileOutputStream(new File(dir, "NpcSohbet.ini")), "UTF-8")) {
-                      w.write("apikey=" + key + "\nmodel=gemini-3.5-flash-lite\n");
+                      w.write("apikey=" + key + "\nmodel=gemini-2.5-flash-lite\n");
                   } catch (Exception e) {}
               }
 
@@ -105,13 +156,20 @@ jobs:
 
               static void butonKoy() throws Exception {
                   Activity a = bul();
-                  if (a == null || (a == act && buton.isAttachedToWindow())) return;
+                  if (a == null || (a == act && buton != null && buton.isAttachedToWindow())) return;
                   if (a.getWindow().getDecorView().getWindowToken() == null) return;
                   Button b = new Button(a);
                   b.setText("KONUŞ");
                   b.setAlpha(0.75f);
                   b.setOnClickListener(new View.OnClickListener() {
-                      public void onClick(View v) { liste(); }
+                      public void onClick(View v) {
+                          boolean taze = (SystemClock.elapsedRealtime() - sonTemasMs) < 5000L && yakinMesafe >= 0f && yakinMesafe <= 6.0f;
+                          if (taze) {
+                              sohbet(yakinTur, yakinModelId, "");
+                          } else {
+                              liste();
+                          }
+                      }
                   });
                   WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-2, -2,
                       WindowManager.LayoutParams.TYPE_APPLICATION_PANEL,
@@ -128,11 +186,14 @@ jobs:
               }
 
               static void liste() {
-                  String[] adlar = new String[KISI.length];
-                  for (int i = 0; i < KISI.length; i++) adlar[i] = KISI[i][0] + "  (güven " + guven(i) + ")";
-                  pencere().setTitle("Kiminle konuşacaksın?")
+                  String[] adlar = new String[TURLER.length];
+                  for (int i = 0; i < TURLER.length; i++) {
+                      int ask = askAl(TURLER[i][0] + "_-1");
+                      adlar[i] = TURLER[i][0] + " (aşk:" + ask + ")";
+                  }
+                  pencere().setTitle("Yakın NPC bulunamadı — tür seç")
                       .setItems(adlar, new DialogInterface.OnClickListener() {
-                          public void onClick(DialogInterface d, int i) { sohbet(i, ""); }
+                          public void onClick(DialogInterface d, int i) { sohbet(TURLER[i][0], -1, ""); }
                       })
                       .setNeutralButton("API Key", new DialogInterface.OnClickListener() {
                           public void onClick(DialogInterface d, int i) { keySor(); }
@@ -149,10 +210,18 @@ jobs:
                       }).show();
               }
 
-              static void sohbet(final int k, String ustYazi) {
+              static void opusTetikle(String tur, int modelId) {
+                  android.util.Log.i("NpcSohbet", "OPUS_TETIKLENDI tur=" + tur + " model=" + modelId);
+                  Toast.makeText(act, tur + " ile öpüşme animasyonu tetiklendi (native hook gerekli)", Toast.LENGTH_LONG).show();
+              }
+
+              static void sohbet(final String tur, final int modelId, String ustYazi) {
+                  final String anahtar = tur + "_" + modelId;
+                  final int ask = askAl(anahtar);
                   final EditText kutu = new EditText(act);
                   kutu.setHint("Bir şey yaz...");
-                  pencere().setTitle(KISI[k][0] + " - güven " + guven(k)).setMessage(ustYazi).setView(kutu)
+                  String baslik = ((modelId >= 0) ? (tur + " #" + modelId) : tur) + " | aşk:" + ask;
+                  AlertDialog.Builder dlg = pencere().setTitle(baslik).setMessage(ustYazi).setView(kutu)
                       .setPositiveButton("Gönder", new DialogInterface.OnClickListener() {
                           public void onClick(DialogInterface d, int i) {
                               final String m = kutu.getText().toString().trim();
@@ -160,17 +229,26 @@ jobs:
                               Toast.makeText(act, "Cevap bekleniyor...", Toast.LENGTH_SHORT).show();
                               new Thread() {
                                   public void run() {
-                                      final String c = sor(k, m);
+                                      final String c = sor(tur, modelId, m);
                                       ana.post(new Runnable() {
                                           public void run() {
-                                              try { sohbet(k, "Sen: " + m + "\n\n" + KISI[k][0] + ": " + c); } catch (Exception e) {}
+                                              try { sohbet(tur, modelId, "Sen: " + m + "\n\n" + baslik + ": " + c); } catch (Exception e) {}
                                           }
                                       });
                                   }
                               }.start();
                           }
                       })
-                      .setNegativeButton("Kapat", null).show();
+                      .setNegativeButton("Kapat", null);
+
+                  if (ask >= 50) {
+                      dlg.setNeutralButton("Öpüş", new DialogInterface.OnClickListener() {
+                          public void onClick(DialogInterface d, int i) {
+                              opusTetikle(tur, modelId);
+                          }
+                      });
+                  }
+                  dlg.show();
               }
 
               static JSONObject parca(String rol, String metin) throws JSONException {
@@ -179,24 +257,24 @@ jobs:
                   return o;
               }
 
-              static synchronized String sor(int k, String mesaj) {
+              static synchronized String sor(String tur, int modelId, String mesaj) {
                   try {
                       Properties p = ayar();
                       String key = p.getProperty("apikey", "").trim();
                       if (key.isEmpty()) return "HATA: önce KONUŞ > API Key kısmından key gir.";
-                      JSONArray eski = gecmis.containsKey(KISI[k][0]) ? gecmis.get(KISI[k][0]) : new JSONArray();
+                      String anahtar = tur + "_" + modelId;
+                      int mevcutAsk = askAl(anahtar);
+                      JSONArray eski = gecmis.containsKey(anahtar) ? gecmis.get(anahtar) : new JSONArray();
                       JSONArray icerik = new JSONArray();
                       for (int i = Math.max(0, eski.length() - 12); i < eski.length(); i++) icerik.put(eski.get(i));
                       icerik.put(parca("user", mesaj));
                       JSONObject govde = new JSONObject()
-                          .put("systemInstruction", parca(null, "GTA San Andreas oyun karakterisin. " + KISI[k][1]
-                              + " Karşındaki CJ. Türkçe sokak ağzıyla, karakterine uygun, en fazla 2 kısa cümle cevap ver. Sinirlenince küfür edebilirsin."
-                              + " CJ'ye güvenin 100 üzerinden " + guven(k) + ". CJ 'beni takip et', 'follow me', 'gel benimle' derse ya da bir iyilik isterse:"
-                              + " güven 30'un altındaysa küfürle tersle (siktir git ordan gibi), 30-59 arasıysa kibarca olmasa da reddet (olmaz de), 60 ve üstüyse kabul et."
-                              + " Cevabın en sonuna bu mesajın güveni nasıl etkilediğini [+5], [0] veya [-10] biçiminde yaz (-15 ile +10 arası)."))
+                          .put("systemInstruction", parca(null, "GTA San Andreas oyun karakterisin. " + promptBul(tur, modelId)
+                              + " Karşındaki CJ. Mevcut aşk puanın: " + mevcutAsk + "/100. Türkçe sokak ağzıyla, en fazla 2 kısa cümle cevap ver."
+                              + " Cevabın sonuna bu mesajın aşk puanını nasıl etkilediğini [+10], [0] veya [-10] biçiminde yaz (-15 ile +15 arası)."))
                           .put("contents", icerik);
                       HttpURLConnection c = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/"
-                          + p.getProperty("model", "gemini-3.5-flash-lite").trim() + ":generateContent").openConnection();
+                          + p.getProperty("model", "gemini-2.5-flash-lite").trim() + ":generateContent").openConnection();
                       c.setConnectTimeout(15000);
                       c.setReadTimeout(30000);
                       c.setDoOutput(true);
@@ -212,10 +290,11 @@ jobs:
                       java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\[\\s*([+-]?\\d{1,2})\\s*\\]").matcher(cevap);
                       int fark = 0;
                       while (m.find()) fark = Integer.parseInt(m.group(1));
-                      fark = Math.max(-15, Math.min(10, fark));
-                      guvenYaz(k, guven(k) + fark);
-                      cevap = m.replaceAll("").trim() + "\n(güven " + (fark > 0 ? "+" : "") + fark + ")";
-                      gecmis.put(KISI[k][0], icerik);
+                      fark = Math.max(-15, Math.min(15, fark));
+                      int yeniAsk = Math.max(0, Math.min(100, mevcutAsk + fark));
+                      askYaz(anahtar, yeniAsk);
+                      cevap = m.replaceAll("").trim() + "\n(aşk: " + yeniAsk + "/100)";
+                      gecmis.put(anahtar, icerik);
                       return cevap;
                   } catch (Exception e) {
                       return "HATA: " + e.getMessage();
@@ -225,7 +304,7 @@ jobs:
           JAVA
           AJ=$(ls -d $ANDROID_HOME/platforms/android-*/android.jar | sort -V | tail -1)
           D8=$(ls $ANDROID_HOME/build-tools/*/d8 | sort -V | tail -1)
-          mkdir cls dex
+          mkdir -p cls dex
           javac -encoding utf-8 -source 8 -target 8 -classpath $AJ -d cls Konus.java
           $D8 --min-api 26 --lib $AJ --output dex cls/*.class
           cp dex/classes.dex konus_dex
@@ -235,17 +314,82 @@ jobs:
           #include <jni.h>
           #include <pthread.h>
           #include <unistd.h>
+          #include <cmath>
           #include <android/log.h>
           #include "dex.h"
 
-          MYMOD(net.kanka.npcsohbet, NpcSohbet, 3.0, Kanka)
+          MYMOD(net.kanka.npcsohbet, NpcSohbet, 3.2, Kanka)
 
           static char klasor[512];
+          static JavaVM* g_vm = nullptr;
+          static jclass g_konus = nullptr;
+          static jmethodID g_setYakinNpc = nullptr;
+
+          struct Vec3 { float x, y, z; };
+          struct PedPool {
+              uintptr_t objects;
+              uint8_t* flags;
+              int32_t size;
+              int32_t top;
+          };
+
+          static void yakinNpcGonder(int modelId, float mesafe) {
+              if (!g_vm || !g_konus || !g_setYakinNpc) return;
+              JNIEnv* env = nullptr;
+              bool attached = false;
+              if (g_vm->GetEnv((void**)&env, JNI_VERSION_1_6) != JNI_OK) {
+                  if (g_vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return;
+                  attached = true;
+              }
+              env->CallStaticVoidMethod(g_konus, g_setYakinNpc, (jint)modelId, (jfloat)mesafe);
+              if (env->ExceptionCheck()) { env->ExceptionClear(); }
+              if (attached) g_vm->DetachCurrentThread();
+          }
+
+          static void* taramaDongusu(void*) {
+              using FindPlayerPedFn = uintptr_t (*)(int);
+              auto findPlayerPed = (FindPlayerPedFn)aml->GetSym(nullptr, "_Z13FindPlayerPedi");
+              auto pedPoolPtr = (PedPool**)aml->GetSym(nullptr, "_ZN6CPedPool9ms_pPoolE");
+              if (!findPlayerPed || !pedPoolPtr) {
+                  __android_log_print(ANDROID_LOG_WARN, "NpcSohbet", "CPedPool/FindPlayerPed sembolu bulunamadi; liste fallback aktif");
+                  return nullptr;
+              }
+              while (true) {
+                  usleep(1000000);
+                  PedPool* pool = *pedPoolPtr;
+                  uintptr_t player = findPlayerPed(-1);
+                  if (!pool || !pool->objects || !pool->flags || !player) continue;
+
+                  auto* pPos = reinterpret_cast<Vec3*>(player + 0x14);
+                  float enYakin = 6.0f;
+                  int enYakinModel = -1;
+
+                  for (int32_t i = 0; i < pool->size; ++i) {
+                      if (pool->flags[i] & 0x80) continue;
+                      uintptr_t ped = pool->objects + (uintptr_t)i * 0x79C;
+                      if (!ped || ped == player) continue;
+                      auto* pos = reinterpret_cast<Vec3*>(ped + 0x14);
+                      float dx = pos->x - pPos->x;
+                      float dy = pos->y - pPos->y;
+                      float dz = pos->z - pPos->z;
+                      float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+                      if (dist < enYakin) {
+                          uint16_t modelId = *reinterpret_cast<uint16_t*>(ped + 0x22);
+                          enYakin = dist;
+                          enYakinModel = (int)modelId;
+                      }
+                  }
+                  if (enYakinModel >= 0) {
+                      yakinNpcGonder(enYakinModel, enYakin);
+                  }
+              }
+              return nullptr;
+          }
 
           static void* basla(void*) {
               JNIEnv* e = nullptr;
-              JavaVM* vm = aml->GetJavaVM();
-              vm->AttachCurrentThread(&e, nullptr);
+              g_vm = aml->GetJavaVM();
+              g_vm->AttachCurrentThread(&e, nullptr);
               sleep(5);
               jclass cl = e->FindClass("java/lang/ClassLoader");
               jobject sistem = e->CallStaticObjectMethod(cl, e->GetStaticMethodID(cl, "getSystemClassLoader", "()Ljava/lang/ClassLoader;"));
@@ -254,14 +398,19 @@ jobs:
               jobject yukleyici = e->NewObject(dl, e->GetMethodID(dl, "<init>", "(Ljava/nio/ByteBuffer;Ljava/lang/ClassLoader;)V"), tampon, sistem);
               jstring ad = e->NewStringUTF("Konus");
               jclass k = (jclass)e->CallObjectMethod(yukleyici, e->GetMethodID(cl, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;"), ad);
-              if (!e->ExceptionCheck() && k)
+              if (!e->ExceptionCheck() && k) {
+                  g_konus = (jclass)e->NewGlobalRef(k);
+                  g_setYakinNpc = e->GetStaticMethodID(g_konus, "setYakinNpc", "(IF)V");
                   e->CallStaticVoidMethod(k, e->GetStaticMethodID(k, "start", "(Ljava/lang/String;)V"), e->NewStringUTF(klasor));
+                  pthread_t tarama;
+                  pthread_create(&tarama, nullptr, taramaDongusu, nullptr);
+              }
               if (e->ExceptionCheck()) {
                   e->ExceptionDescribe();
                   e->ExceptionClear();
                   __android_log_print(ANDROID_LOG_ERROR, "NpcSohbet", "Java yuklenemedi");
               }
-              vm->DetachCurrentThread();
+              g_vm->DetachCurrentThread();
               return nullptr;
           }
 
