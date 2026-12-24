@@ -1,0 +1,280 @@
+name: NpcSohbet
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Derle
+        run: |
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader aml
+          cat > Konus.java <<'JAVA'
+          import android.app.*;
+          import android.content.*;
+          import android.os.*;
+          import android.view.*;
+          import android.widget.*;
+          import android.graphics.PixelFormat;
+          import java.io.*;
+          import java.net.*;
+          import java.util.*;
+          import org.json.*;
+
+          public class Konus {
+              static String dir;
+              static Activity act;
+              static Button buton;
+              static final Handler ana = new Handler(Looper.getMainLooper());
+              static final Map<String, JSONArray> gecmis = new HashMap<>();
+
+              static int guven(int k) {
+                  Properties p = new Properties();
+                  try (Reader r = new FileReader(new File(dir, "guven.txt"))) { p.load(r); } catch (Exception e) {}
+                  String ad = KISI[k][0];
+                  int ilk = ad.contains("sevgili") ? 55 : ad.equals("Sweet") ? 70 : ad.equals("Big Smoke") ? 55
+                      : ad.equals("Ryder") ? 40 : ad.startsWith("Grove") ? 45 : ad.startsWith("Ballas") ? 0 : 10;
+                  try { return Integer.parseInt(p.getProperty("k" + k, "" + ilk)); } catch (Exception e) { return ilk; }
+              }
+
+              static void guvenYaz(int k, int deger) {
+                  File f = new File(dir, "guven.txt");
+                  Properties p = new Properties();
+                  try (Reader r = new FileReader(f)) { p.load(r); } catch (Exception e) {}
+                  p.setProperty("k" + k, "" + Math.max(0, Math.min(100, deger)));
+                  try (Writer w = new FileWriter(f)) { p.store(w, null); } catch (Exception e) {}
+              }
+              static final String[][] KISI = {
+                  {"Denise (sevgili)", "Denise Robinson'sın, CJ'in sevgilisi. Gözü kara, ateşli, çok kıskançsın. Mahalle ağzıyla konuşur, tehlikeyi seversin."},
+                  {"Millie (sevgili)", "Millie Perkins'sin, CJ'in sevgilisi. Kumarhanede krupiyesin. Cüretkar, alaycı, paraya ve heyecana düşkünsün."},
+                  {"Michelle (sevgili)", "Michelle Cannes'sın, CJ'in sevgilisi. Tamircisin, arabalara ve hıza bayılırsın, konuyu hep arabaya getirirsin."},
+                  {"Helena (sevgili)", "Helena Wankstein'sın, CJ'in sevgilisi. Avukatsın, kırsalda yaşarsın, silah meraklısısın, kibirli ve resmi konuşursun."},
+                  {"Barbara (sevgili)", "Barbara Schternvart'sın, CJ'in sevgilisi. Şerif yardımcısısın, otoriter ve sertsin, polis gibi sorgularsın."},
+                  {"Katie (sevgili)", "Katie Zhan'sın, CJ'in sevgilisi. Hemşiresin, neşeli ve ilgilisin, sağlık ve spor konuşmayı seversin."},
+                  {"Sweet", "Sweet'sin, CJ'in abisi, Grove Street lideri. Sert, korumacı, onurlu."},
+                  {"Ryder", "Ryder'sın. Huysuz, ukala, CJ'le sürekli dalga geçersin."},
+                  {"Big Smoke", "Big Smoke'sun. Yemek düşkünü, filozof gibi konuşursun."},
+                  {"Grove üyesi", "Sıradan bir Grove Street üyesisin, CJ'e kardeş gibi davranırsın."},
+                  {"Ballas üyesi", "Ballas üyesisin. Grove'dan nefret edersin, CJ'e meydan okur, kavga çıkarmaya çalışırsın."},
+                  {"Sivil erkek", "Los Santos sokaklarında rastgele bir adamsın, yıl 1992. Şüpheci, kaba, erkek erkeğe 'lan', 'birader' diye konuşursun."},
+                  {"Sivil kadın", "Los Santos sokaklarında rastgele bir kadınsın, yıl 1992. Temkinli, lafını esirgemez, yabancılara mesafelisin."},
+                  {"Strip club dansçısı", "Los Santos'ta bir strip club'da çalışan yetişkin bir kadın dansçısın. İşveli ama profesyonelsin, bahşiş ve paradan bahsedersin, müstehcen ayrıntıya girmezsin."},
+                  {"Strip club müşterisi", "Strip club'da kafası güzel, gevezelik eden yetişkin bir adamsın. Rahatsız edilince terslenirsin."},
+                  {"Strip club koruması", "Strip club'ın iri yarı korumasısın. Kısa, sert ve tehditkâr konuşursun, kurallardan taviz vermezsin."}
+              };
+
+              public static void start(String klasor) {
+                  dir = klasor;
+                  ayar();
+                  ana.post(new Runnable() {
+                      public void run() {
+                          try { butonKoy(); } catch (Exception e) { android.util.Log.e("NpcSohbet", "buton", e); }
+                          ana.postDelayed(this, 2000);
+                      }
+                  });
+              }
+
+              static Properties ayar() {
+                  Properties p = new Properties();
+                  File f = new File(dir, "NpcSohbet.ini");
+                  if (!f.exists()) yaz("");
+                  try (Reader r = new InputStreamReader(new FileInputStream(f), "UTF-8")) { p.load(r); } catch (Exception e) {}
+                  return p;
+              }
+
+              static void yaz(String key) {
+                  try (Writer w = new OutputStreamWriter(new FileOutputStream(new File(dir, "NpcSohbet.ini")), "UTF-8")) {
+                      w.write("apikey=" + key + "\nmodel=gemini-3.5-flash-lite\n");
+                  } catch (Exception e) {}
+              }
+
+              static Activity bul() throws Exception {
+                  Class<?> c = Class.forName("android.app.ActivityThread");
+                  Object t = c.getMethod("currentActivityThread").invoke(null);
+                  java.lang.reflect.Field f = c.getDeclaredField("mActivities");
+                  f.setAccessible(true);
+                  for (Object r : ((Map<?, ?>) f.get(t)).values()) {
+                      java.lang.reflect.Field p = r.getClass().getDeclaredField("paused");
+                      p.setAccessible(true);
+                      if (!p.getBoolean(r)) {
+                          java.lang.reflect.Field a = r.getClass().getDeclaredField("activity");
+                          a.setAccessible(true);
+                          return (Activity) a.get(r);
+                      }
+                  }
+                  return null;
+              }
+
+              static void butonKoy() throws Exception {
+                  Activity a = bul();
+                  if (a == null || (a == act && buton.isAttachedToWindow())) return;
+                  if (a.getWindow().getDecorView().getWindowToken() == null) return;
+                  Button b = new Button(a);
+                  b.setText("KONUŞ");
+                  b.setAlpha(0.75f);
+                  b.setOnClickListener(new View.OnClickListener() {
+                      public void onClick(View v) { liste(); }
+                  });
+                  WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-2, -2,
+                      WindowManager.LayoutParams.TYPE_APPLICATION_PANEL,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+                  lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+                  lp.token = a.getWindow().getDecorView().getWindowToken();
+                  a.getWindowManager().addView(b, lp);
+                  act = a;
+                  buton = b;
+              }
+
+              static AlertDialog.Builder pencere() {
+                  return new AlertDialog.Builder(act, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+              }
+
+              static void liste() {
+                  String[] adlar = new String[KISI.length];
+                  for (int i = 0; i < KISI.length; i++) adlar[i] = KISI[i][0] + "  (güven " + guven(i) + ")";
+                  pencere().setTitle("Kiminle konuşacaksın?")
+                      .setItems(adlar, new DialogInterface.OnClickListener() {
+                          public void onClick(DialogInterface d, int i) { sohbet(i, ""); }
+                      })
+                      .setNeutralButton("API Key", new DialogInterface.OnClickListener() {
+                          public void onClick(DialogInterface d, int i) { keySor(); }
+                      })
+                      .setNegativeButton("Kapat", null).show();
+              }
+
+              static void keySor() {
+                  final EditText kutu = new EditText(act);
+                  kutu.setSingleLine();
+                  pencere().setTitle("Gemini API key yapıştır").setView(kutu)
+                      .setPositiveButton("Kaydet", new DialogInterface.OnClickListener() {
+                          public void onClick(DialogInterface d, int i) { yaz(kutu.getText().toString().trim()); }
+                      }).show();
+              }
+
+              static void sohbet(final int k, String ustYazi) {
+                  final EditText kutu = new EditText(act);
+                  kutu.setHint("Bir şey yaz...");
+                  pencere().setTitle(KISI[k][0] + " - güven " + guven(k)).setMessage(ustYazi).setView(kutu)
+                      .setPositiveButton("Gönder", new DialogInterface.OnClickListener() {
+                          public void onClick(DialogInterface d, int i) {
+                              final String m = kutu.getText().toString().trim();
+                              if (m.isEmpty()) return;
+                              Toast.makeText(act, "Cevap bekleniyor...", Toast.LENGTH_SHORT).show();
+                              new Thread() {
+                                  public void run() {
+                                      final String c = sor(k, m);
+                                      ana.post(new Runnable() {
+                                          public void run() {
+                                              try { sohbet(k, "Sen: " + m + "\n\n" + KISI[k][0] + ": " + c); } catch (Exception e) {}
+                                          }
+                                      });
+                                  }
+                              }.start();
+                          }
+                      })
+                      .setNegativeButton("Kapat", null).show();
+              }
+
+              static JSONObject parca(String rol, String metin) throws JSONException {
+                  JSONObject o = new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", metin)));
+                  if (rol != null) o.put("role", rol);
+                  return o;
+              }
+
+              static synchronized String sor(int k, String mesaj) {
+                  try {
+                      Properties p = ayar();
+                      String key = p.getProperty("apikey", "").trim();
+                      if (key.isEmpty()) return "HATA: önce KONUŞ > API Key kısmından key gir.";
+                      JSONArray eski = gecmis.containsKey(KISI[k][0]) ? gecmis.get(KISI[k][0]) : new JSONArray();
+                      JSONArray icerik = new JSONArray();
+                      for (int i = Math.max(0, eski.length() - 12); i < eski.length(); i++) icerik.put(eski.get(i));
+                      icerik.put(parca("user", mesaj));
+                      JSONObject govde = new JSONObject()
+                          .put("systemInstruction", parca(null, "GTA San Andreas oyun karakterisin. " + KISI[k][1]
+                              + " Karşındaki CJ. Türkçe sokak ağzıyla, karakterine uygun, en fazla 2 kısa cümle cevap ver. Sinirlenince küfür edebilirsin."
+                              + " CJ'ye güvenin 100 üzerinden " + guven(k) + ". CJ 'beni takip et', 'follow me', 'gel benimle' derse ya da bir iyilik isterse:"
+                              + " güven 30'un altındaysa küfürle tersle (siktir git ordan gibi), 30-59 arasıysa kibarca olmasa da reddet (olmaz de), 60 ve üstüyse kabul et."
+                              + " Cevabın en sonuna bu mesajın güveni nasıl etkilediğini [+5], [0] veya [-10] biçiminde yaz (-15 ile +10 arası)."))
+                          .put("contents", icerik);
+                      HttpURLConnection c = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/"
+                          + p.getProperty("model", "gemini-3.5-flash-lite").trim() + ":generateContent").openConnection();
+                      c.setConnectTimeout(15000);
+                      c.setReadTimeout(30000);
+                      c.setDoOutput(true);
+                      c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                      c.setRequestProperty("x-goog-api-key", key);
+                      try (OutputStream o = c.getOutputStream()) { o.write(govde.toString().getBytes("UTF-8")); }
+                      int kod = c.getResponseCode();
+                      if (kod != 200) return "HATA " + kod + " (400/403: key yanlış, 404: model adı yanlış, 429: limit doldu)";
+                      String ham = new Scanner(c.getInputStream(), "UTF-8").useDelimiter("\\A").next();
+                      String cevap = new JSONObject(ham).getJSONArray("candidates").getJSONObject(0)
+                          .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text").trim();
+                      icerik.put(parca("model", cevap));
+                      java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\[\\s*([+-]?\\d{1,2})\\s*\\]").matcher(cevap);
+                      int fark = 0;
+                      while (m.find()) fark = Integer.parseInt(m.group(1));
+                      fark = Math.max(-15, Math.min(10, fark));
+                      guvenYaz(k, guven(k) + fark);
+                      cevap = m.replaceAll("").trim() + "\n(güven " + (fark > 0 ? "+" : "") + fark + ")";
+                      gecmis.put(KISI[k][0], icerik);
+                      return cevap;
+                  } catch (Exception e) {
+                      return "HATA: " + e.getMessage();
+                  }
+              }
+          }
+          JAVA
+          AJ=$(ls -d $ANDROID_HOME/platforms/android-*/android.jar | sort -V | tail -1)
+          D8=$(ls $ANDROID_HOME/build-tools/*/d8 | sort -V | tail -1)
+          mkdir cls dex
+          javac -encoding utf-8 -source 8 -target 8 -classpath $AJ -d cls Konus.java
+          $D8 --min-api 26 --lib $AJ --output dex cls/*.class
+          cp dex/classes.dex konus_dex
+          xxd -i konus_dex > dex.h
+          cat > main.cpp <<'CPP'
+          #include <mod/amlmod.h>
+          #include <jni.h>
+          #include <pthread.h>
+          #include <unistd.h>
+          #include <android/log.h>
+          #include "dex.h"
+
+          MYMOD(net.kanka.npcsohbet, NpcSohbet, 3.0, Kanka)
+
+          static char klasor[512];
+
+          static void* basla(void*) {
+              JNIEnv* e = nullptr;
+              JavaVM* vm = aml->GetJavaVM();
+              vm->AttachCurrentThread(&e, nullptr);
+              sleep(5);
+              jclass cl = e->FindClass("java/lang/ClassLoader");
+              jobject sistem = e->CallStaticObjectMethod(cl, e->GetStaticMethodID(cl, "getSystemClassLoader", "()Ljava/lang/ClassLoader;"));
+              jobject tampon = e->NewDirectByteBuffer(konus_dex, konus_dex_len);
+              jclass dl = e->FindClass("dalvik/system/InMemoryDexClassLoader");
+              jobject yukleyici = e->NewObject(dl, e->GetMethodID(dl, "<init>", "(Ljava/nio/ByteBuffer;Ljava/lang/ClassLoader;)V"), tampon, sistem);
+              jstring ad = e->NewStringUTF("Konus");
+              jclass k = (jclass)e->CallObjectMethod(yukleyici, e->GetMethodID(cl, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;"), ad);
+              if (!e->ExceptionCheck() && k)
+                  e->CallStaticVoidMethod(k, e->GetStaticMethodID(k, "start", "(Ljava/lang/String;)V"), e->NewStringUTF(klasor));
+              if (e->ExceptionCheck()) {
+                  e->ExceptionDescribe();
+                  e->ExceptionClear();
+                  __android_log_print(ANDROID_LOG_ERROR, "NpcSohbet", "Java yuklenemedi");
+              }
+              vm->DetachCurrentThread();
+              return nullptr;
+          }
+
+          ON_MOD_LOAD() {
+              if (!aml) return;
+              snprintf(klasor, sizeof(klasor), "%s", aml->GetAndroidDataPath());
+              pthread_t t;
+              pthread_create(&t, nullptr, basla, nullptr);
+          }
+          CPP
+          $ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ \
+            -shared -fPIC -O2 -std=c++17 -static-libstdc++ -Iaml main.cpp -llog -o libNpcSohbet64.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NpcSohbet
+          path: libNpcSohbet64.so
